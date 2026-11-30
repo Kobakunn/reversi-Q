@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>オセロゲーム</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <h1>6×6 オセロゲーム</h1>
+
+    {% if not game_started %}
+        <section class="setup-card">
+            <h2>対戦するAIを選択</h2>
+            <p>難易度を選んでゲームを開始してください。</p>
+
+            {% if error_message %}
+                <p class="error-message">{{ error_message }}</p>
+            {% endif %}
+
+            <form method="POST" action="{{ url_for('start') }}" class="start-form">
+                <label class="difficulty-option">
+                    <input type="radio" name="ai_mode" value="q" checked>
+                    <span>
+                        <strong>初級：Q-learning AI</strong>
+                        <small>Qテーブルを使った強化学習AI</small>
+                    </span>
+                </label>
+
+                <label class="difficulty-option {% if not dqn_available %}disabled-option{% endif %}">
+                    <input type="radio" name="ai_mode" value="dqn" {% if not dqn_available %}disabled{% endif %}>
+                    <span>
+                        <strong>中級：DQN AI</strong>
+                        <small>ニューラルネットワークを使った強化学習AI</small>
+                    </span>
+                </label>
+
+                {% if not dqn_available %}
+                    <p class="warning-message">DQNモデルを読み込めません。モデルファイルと依存関係を確認してください。</p>
+                    {% if dqn_error %}<p class="error-detail">{{ dqn_error }}</p>{% endif %}
+                {% endif %}
+
+                <label class="difficulty-option {% if not minimax_available %}disabled-option{% endif %}">
+                    <input type="radio" name="ai_mode" value="minimax" {% if not minimax_available %}disabled{% endif %}>
+                    <span>
+                        <strong>上級：Minimax AI</strong>
+                        <small>相手の応手を先読みし、α-β枝刈りで効率よく探索するAI</small>
+                    </span>
+                </label>
+
+                {% if not minimax_available %}
+                    <p class="warning-message">Minimax AIを利用できません。minimax_agent.py と関連ファイルを確認してください。</p>
+                {% endif %}
+
+                <button type="submit" class="primary-button">ゲーム開始</button>
+            </form>
+        </section>
+
+    {% else %}
+        <p>あなた（白） vs {{ ai_label }}（黒）</p>
+
+        <div class="score">
+            <span>AI（黒）：{{ black_count }}</span>
+            <span>あなた（白）：{{ white_count }}</span>
+            <span>空き：{{ empty_count }}</span>
+        </div>
+
+        <div class="status-area">
+            {% if game_over %}
+                {% if result == 1 %}
+                    <h2 class="lose-message">YOU LOSE‥</h2>
+                {% elif result == -1 %}
+                    <h2 class="win-message">YOU WIN!</h2>
+                {% else %}
+                    <h2>引き分けです！</h2>
+                {% endif %}
+            {% elif ai_thinking %}
+                <p class="thinking">{{ ai_label }}が考えています<span class="dots"></span></p>
+            {% else %}
+                <p>あなたのターンです。白い石を置いてください。</p>
+            {% endif %}
+        </div>
+
+        <div class="board">
+            {% for row in board %}
+                {% set r = loop.index0 %}
+                {% for cell in row %}
+                    {% set c = loop.index0 %}
+                    {% set move_key = r|string + "," + c|string %}
+
+                    {% if cell == 1 %}
+                        <div class="cell {% if move_key == last_ai_move_key %}last-ai-move{% endif %}">
+                            <div class="stone black"></div>
+                        </div>
+                    {% elif cell == -1 %}
+                        <div class="cell"><div class="stone white"></div></div>
+                    {% elif move_key in legal_move_keys and not game_over %}
+                        <form method="POST" action="{{ url_for('move') }}">
+                            <input type="hidden" name="row" value="{{ r }}">
+                            <input type="hidden" name="col" value="{{ c }}">
+                            <button type="submit" class="cell legal" aria-label="{{ r + 1 }}行{{ c + 1 }}列に置く">
+                                <span class="legal-dot"></span>
+                            </button>
+                        </form>
+                    {% else %}
+                        <div class="cell"></div>
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+        </div>
+
+        <form method="POST" action="{{ url_for('reset') }}">
+            <button type="submit" class="reset-button">難易度選択に戻る</button>
+        </form>
+
+        <script>
+            const aiThinking = {{ ai_thinking | tojson }};
+            if (aiThinking) {
+                setTimeout(() => {
+                    fetch("{{ url_for('ai_move_route') }}", { method: "POST" })
+                        .then(response => {
+                            if (!response.ok) {
+                                return response.json().then(data => {
+                                    throw new Error(data.message || "AIの処理に失敗しました");
+                                });
+                            }
+                            return response.json();
+                        })
+                        .then(() => window.location.reload())
+                        .catch(error => {
+                            console.error(error);
+                            alert(error.message);
+                        });
+                }, 700);
+            }
+        </script>
+    {% endif %}
+</body>
+</html>
