@@ -26,16 +26,14 @@ PythonとFlaskを使用して開発した、6×6のオセロ対戦Webアプリ�
 
 ## 使用技術
 
-  分類                技術
-  ------------------- -------------------------
-  言語                Python
-  Webフレームワーク   Flask
-  数値計算            NumPy
-  フロントエンド      HTML / CSS / JavaScript
-  強化学習            Q-learning、DQN
-  ゲーム探索          Minimax、α-β枝刈り
-
-※実際に使用しているライブラリやバージョンは、プロジェクトの依存関係ファイルに合わせて追記してください。
+| 分類 | 技術 |
+|------|------|
+| 言語 | Python |
+| Webフレームワーク | Flask |
+| 数値計算 | NumPy |
+| フロントエンド | HTML / CSS / JavaScript |
+| 強化学習 | Q-learning、DQN |
+| ゲーム探索 | Minimax、α-β枝刈り |
 
 ## AIアルゴリズム
 
